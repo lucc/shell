@@ -28,6 +28,7 @@
           "platform-tools"
         ];
     };
+    inherit (pkgs.lib.meta) getExe;
     concat = pkgs.lib.strings.concatMapStrings (s: " ${self}/${s}");
     build = name: buildInputs: command:
       pkgs.runCommandLocal name {inherit buildInputs;} ''
@@ -35,6 +36,11 @@
         patchShebangs "$out/bin"
       '';
     # TODO check out resholve
+    qb-curl = build "qb-curl.sh" [] ''
+      install -D -t "$out/bin" ${self}/qb-curl.sh
+      substituteInPlace "$out/bin/qb-curl.sh" \
+        --replace-fail sqlite3 ${getExe pkgs.sqlite}
+    '';
     ticket = build "ticket" [pkgs.python3 pkgs.ty] ''
       ty check ${self}/ticket.py
       python3 -m doctest ${self}/ticket.py
@@ -51,7 +57,7 @@
     tmux-youtube-dl = build "tmux-youtube-dl" [] ''
       install -D -t "$out/bin" ${self}/tmux-youtube-dl.sh
       substituteInPlace "$out/bin/tmux-youtube-dl.sh" \
-        --replace-fail "command youtube-dl" ${pkgs.lib.meta.getExe pkgs.yt-dlp}
+        --replace-fail "command youtube-dl" ${getExe pkgs.yt-dlp}
     '';
 
     simple-scripts = build "simple-scripts" [pkgs.zsh] ''
@@ -66,7 +72,7 @@
       patchShebangs $out/bin
     '';
 
-    all = {inherit auto-xrandr ticket tmux-youtube-dl simple-scripts;};
+    all = {inherit auto-xrandr qb-curl simple-scripts ticket tmux-youtube-dl;};
   in {
     packages.${system} = {
       default = pkgs.buildEnv {
